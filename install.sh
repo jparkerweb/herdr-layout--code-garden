@@ -47,10 +47,11 @@ done
 echo "Copied Code Garden into $HOME_DIR"
 
 if command -v herdr-app >/dev/null 2>&1; then
-  for m in $MODS; do herdr-app check "$HOME_DIR/mods/$m"; done
+  # Like install.ps1: a failed check is reported, and the install still finishes.
+  for m in $MODS; do herdr-app check "$HOME_DIR/mods/$m" || echo "Check failed for $m (see above)." >&2; done
   if [ "$SWITCH" -eq 1 ]; then
-    herdr-app do layout.switch --name code-garden >/dev/null && echo "Switched to Code Garden. Ctrl+Shift+L cycles layouts."
+    herdr-app do layout.switch --name code-garden >/dev/null && echo "Switched to Code Garden. Ctrl+Shift+L (Cmd+Shift+L on macOS) cycles layouts."
   fi
 else
-  echo "herdr-app isn't on PATH: switch to \"Code Garden\" in Herdr's settings (Look) or with Ctrl+Shift+L."
+  echo "herdr-app isn't on PATH: switch to \"Code Garden\" in Herdr's settings (Look) or with Ctrl+Shift+L (Cmd+Shift+L on macOS)."
 fi
