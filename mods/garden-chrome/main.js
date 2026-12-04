@@ -1,7 +1,7 @@
 // Code Garden — derived from Herdr's shipped `workspace-chrome` mod (Apache-2.0, https://herdr.dev), modified for this layout.
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, run, props, window, shared, setShared, updates, layout } from "herdr";
+import { theme, run, props, window, settings, shared, setShared, updates, layout } from "herdr";
 import { plantMood, plantWidth } from "./plant.js";
 import { SCENES, drawScene, sceneLength, STRIP_H } from "./scenes.js";
 import { grass, skyLayer, skyNow } from "./sky.js";
@@ -98,23 +98,41 @@ export default class WorkspaceChrome extends View {
     const skyButton = (id, icon, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(3)
       .text_color("#ffffffcc").hover((s) => s.bg("#ffffff26").text_color(onSky))
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click(action).child(svg(`mods/garden-chrome/${icon}.svg`).size(15));
-    return h_flex().relative().size_full().overflow_hidden().bg(t.chrome)
-      .child(skyLayer(kind))
+    // Elements are single-use, so the header's pieces are built by functions.
+    const sprout = (h) => div().flex_none().w(plantWidth(h)).h(h).child(plantMood(kind === "night" ? "snooze" : "content", h, { species: "sprout" }));
+    const title = () => div().text_size(14).font_semibold().text_color(onSky).child("Code Garden");
+    // The scene strip: click it to play another scene now.
+    const strip = () => div().id("scene-strip").w_full().min_w(0).h(STRIP_H).relative().overflow_hidden().cursor_pointer()
+      .tooltip(this.scene ? this.scene.name : "Click for a garden scene")
+      .on_size_change((size, cx) => { const w = Math.max(40, Math.min(420, size.width)); if (Math.abs(w - this.stripW) > 1) { this.stripW = w; cx.notify(); } })
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click((_e, cx) => { this.waiting++; this.start(cx); })
+      .when(Boolean(this.scene), (el) => el.child(drawScene(this.scene, this.phase, this.stripW, this.play)));
+    const search = () => skyButton("search", "search", () => run("mod.open", { name: "picker" }));
+    const toggle = () => skyButton("sidebar-toggle", "sidebar", toggleSidebar);
+    const sky = h_flex().relative().size_full().overflow_hidden().bg(t.chrome).child(skyLayer(kind));
+    const mac = window()?.platform === "macos";
+    // macOS draws its window buttons over the header's top left. Beside them one row is too
+    // narrow for everything, so the title and buttons share their line and the sprout and
+    // scene strip go under them. The buttons don't zoom with the window: hence the division.
+    if (mac && !window()?.fullscreen && !collapsed) {
+      const zoom = settings().zoom || 1;
+      const [x, y] = layout()?.traffic_lights ?? [12, 16];
+      const pot = Math.min(26, 57 - (y + 14) / zoom); // what fits under the window buttons
+      return sky.child(v_flex().relative().size_full().pt(9).pl(12).pr(10).text_size(13.5)
+        .child(h_flex().flex_none().h(26).pl(Math.max(0, (x + 64) / zoom - 12)).gap(4).items_center()
+          .child(title().flex_1().min_w(0).truncate()).child(search()).child(toggle()))
+        .child(h_flex().flex_none().h(STRIP_H).gap(8).items_end()
+          .when(pot >= 14, (el) => el.child(sprout(pot)))
+          .child(div().flex_1().min_w(0).child(strip()))));
+    }
+    return sky
       .child(h_flex().relative().size_full().pl(collapsed ? 6 : 12).pr(10).gap(4).items_center().text_size(13.5)
-        .when(window()?.platform === "macos" && !window()?.fullscreen && !collapsed, el => el.pl(76))
         .when(!collapsed, el => el.child(h_flex().flex_1().gap(8).items_center()
-          .child(div().flex_none().w(plantWidth(36)).h(36).child(plantMood(kind === "night" ? "snooze" : "content", 36, { species: "sprout" })))
-          .child(v_flex().flex_1().min_w(0).gap(1)
-            .child(div().text_size(14).font_semibold().text_color(onSky).child("Code Garden"))
-            // The scene strip: click it to play another scene now.
-            .child(div().id("scene-strip").w_full().min_w(0).h(STRIP_H).relative().overflow_hidden().cursor_pointer()
-              .tooltip(this.scene ? this.scene.name : "Click for a garden scene")
-              .on_size_change((size, cx) => { const w = Math.max(40, Math.min(420, size.width)); if (Math.abs(w - this.stripW) > 1) { this.stripW = w; cx.notify(); } })
-              .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-              .on_click((_e, cx) => { this.waiting++; this.start(cx); })
-              .when(Boolean(this.scene), (el) => el.child(drawScene(this.scene, this.phase, this.stripW, this.play)))))))
-        .when(!collapsed, el => el.child(skyButton("search", "search", () => run("mod.open", { name: "picker" }))))
+          .child(sprout(36))
+          .child(v_flex().flex_1().min_w(0).gap(1).child(title()).child(strip()))))
+        .when(!collapsed, el => el.child(search()))
         // On the macOS rail the traffic lights fill the row; the agents list's » unfolds it.
-        .when(!(collapsed && window()?.platform === "macos"), el => el.child(skyButton("sidebar-toggle", "sidebar", toggleSidebar))));
+        .when(!(collapsed && mac), el => el.child(toggle())));
   }
 }
