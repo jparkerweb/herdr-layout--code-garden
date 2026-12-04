@@ -49,7 +49,7 @@ Copy `layouts/`, `themes/` and `mods/` into `~/.config/herdr-app/`, then:
 herdr-app do layout.switch --name code-garden
 ```
 
-Your own layout stays as it was. `Ctrl+Shift+L` switches between layouts.
+Your own layout stays as it was. `Ctrl+Shift+L` (`Cmd+Shift+L` on macOS) switches between layouts.
 
 ## Make it yours
 
@@ -75,7 +75,7 @@ Switch to another layout, then delete `layouts/code-garden.*`, `themes/code-gard
 
 ## Notes
 
-- Built and tested on Herdr 0.1.17.
+- Built and tested on Herdr 0.1.17 (Windows) and 0.1.20 (macOS).
 - Nothing reaches the network. The spaces list runs read-only `git` commands and `hc machine ls`, as Herdr's own spaces list does.
 - Several mods started as copies of Herdr's shipped mods (Apache-2.0); see [NOTICE](NOTICE).
 
